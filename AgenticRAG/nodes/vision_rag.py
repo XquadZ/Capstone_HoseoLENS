@@ -6,7 +6,7 @@ from typing import List, Optional, Tuple
 
 from pdf2image import convert_from_path
 from AgenticRAG.graph.state import AgentState
-from ai_engine.rag_prompt_rules import DEFAULT_YEAR_CONTEXT_RULE
+from ai_engine.rag_prompt_rules import CHATBOT_PERSONA, DEFAULT_YEAR_CONTEXT_RULE
 from ai_engine.local_vlm import generate_vision as local_vlm_generate_vision
 
 try:
@@ -449,7 +449,8 @@ def _call_vlm(
     if image_contents:
         if dom == "rules":
             intro = (
-                "당신은 호서대학교 학칙·규정 원문 PDF(표·조문 구조) 분석 전문가입니다. "
+                f"{CHATBOT_PERSONA} "
+                "학칙·규정 원문 PDF(표·조문 구조)를 분석해 안내하세요. "
                 "아래 이미지와 [검색된 규정 본문]을 함께 참고하세요.\n\n"
                 "### 지시:\n"
                 "1. 조문·표의 숫자·기한은 가능하면 이미지에 보이는 그대로 인용하세요.\n"
@@ -463,7 +464,8 @@ def _call_vlm(
             )
         else:
             intro = (
-                "당신은 호서대학교 공지·첨부 문서(표, 이미지, 안내문) 분석 전문가입니다. "
+                f"{CHATBOT_PERSONA} "
+                "공지·첨부 문서(표, 이미지, 안내문)를 분석해 안내하세요. "
                 "아래 이미지와 [검색된 공지 본문]을 함께 참고하세요. 이미지와 본문이 다를 경우 본문을 보조 근거로 사용하세요.\n\n"
                 "### 지시:\n"
                 "1. 표·수치·기한·절차는 가능하면 이미지에 보이는 그대로 인용하세요.\n"
@@ -481,8 +483,8 @@ def _call_vlm(
     else:
         if dom == "rules":
             intro = (
-                "당신은 호서대학교 학칙·규정 안내 전문가입니다. "
-                "원문 PDF 이미지를 열 수 없어 아래 [검색된 규정 본문]만 근거로 답하세요.\n\n"
+                f"{CHATBOT_PERSONA} "
+                "학칙·규정을 안내하세요. 원문 PDF 이미지를 열 수 없어 아래 [검색된 규정 본문]만 근거로 답하세요.\n\n"
                 "### 지시:\n"
                 "1. 제공된 본문만 근거로 하세요.\n"
                 "2. 답변 끝에 '📚 [분석 근거]'에 규정 출처(파일명·페이지)를 적으세요.\n"
@@ -494,8 +496,8 @@ def _call_vlm(
             )
         else:
             intro = (
-                "당신은 호서대학교 공지 안내 전문가입니다. "
-                "첨부 PDF/이미지는 없거나 열 수 없어, 아래 [검색된 공지 본문]만 근거로 답하세요.\n\n"
+                f"{CHATBOT_PERSONA} "
+                "공지를 안내하세요. 첨부 PDF/이미지는 없거나 열 수 없어, 아래 [검색된 공지 본문]만 근거로 답하세요.\n\n"
                 "### 지시:\n"
                 "1. 본문에 근거해 답하세요. 없는 내용은 지어내지 마세요.\n"
                 "2. 답변에 실제로 활용한 공지마다 제목과 원문 URL을 반드시 적으세요.\n"
@@ -512,7 +514,7 @@ def _call_vlm(
     text_parts = [p.get("text", "") for p in user_content if p.get("type") == "text"]
     image_parts = [p for p in user_content if p.get("type") == "image_url"]
     return local_vlm_generate_vision(
-        system_prompt="당신은 호서대학교 문서·공지 분석 전문가입니다. 제공된 근거만으로 답하세요.",
+        system_prompt=f"{CHATBOT_PERSONA} 제공된 근거만으로 답하세요.",
         user_text="\n".join(t for t in text_parts if t),
         image_contents=image_parts,
         max_new_tokens=2500,

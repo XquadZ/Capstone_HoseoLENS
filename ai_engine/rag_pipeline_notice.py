@@ -6,7 +6,7 @@ from openai import OpenAI
 from pymilvus import connections, Collection, AnnSearchRequest, RRFRanker
 from FlagEmbedding import BGEM3FlagModel, FlagReranker
 
-from ai_engine.rag_prompt_rules import DEFAULT_YEAR_CONTEXT_RULE
+from ai_engine.rag_prompt_rules import CHATBOT_PERSONA, DEFAULT_YEAR_CONTEXT_RULE
 from ai_engine.query_temporal import DEFAULT_YEAR_SUFFIX, prepare_notice_search_query
 
 class HoseoRAGPipeline:
@@ -118,7 +118,7 @@ class HoseoRAGPipeline:
         context_block = "\n\n" + "="*40 + "\n\n".join(ranked_contexts) + "\n\n" + "="*40
 
         # 3. 📝 RAG 시스템 프롬프트
-        system_prompt = f"""당신은 호서대학교 학생들의 질문에 정확히 답변하는 최고 수준의 AI 조교입니다.
+        system_prompt = f"""{CHATBOT_PERSONA}
 아래 제공된 [검색된 공지사항 문서]들을 분석하여 사용자의 질문에 답변하세요.
 
 [절대 준수 원칙]

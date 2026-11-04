@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 import asyncio
 import json
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, StreamingResponse
 from pydantic import BaseModel, Field
@@ -351,6 +351,23 @@ def ask(req: AskRequest):
     q = req.question.strip()
     started = time.time()
 
+    from ai_engine.chat_persona import maybe_persona_reply
+
+    persona_answer = maybe_persona_reply(q)
+    if persona_answer:
+        latency_sec = round(time.time() - started, 4)
+        _print_ask_terminal_preview(q, "PERSONA", latency_sec, persona_answer)
+        return AskResponse(
+            domain=domain,
+            question=q,
+            answer=persona_answer,
+            route="PERSONA",
+            latency_sec=latency_sec,
+            contexts=[],
+            sources=[],
+            meta={"pipeline": "chat_persona", "domain": domain, "use_tv_rag": False},
+        )
+
     if req.use_tv_rag:
         answer, route, contexts, sources, meta = _tv_rag_answer_and_meta(domain, q)
     else:
@@ -389,6 +406,65 @@ def ask(req: AskRequest):
 
 class NoticeAlertPublishRequest(BaseModel):
     items: List[Dict[str, Any]] = Field(default_factory=list)
+
+
+class DemoNoticeEventRequest(BaseModel):
+    callback_url: str = Field(
+        ...,
+        min_length=8,
+        description="Spring POST /api/notices/new URL",
+    )
+
+
+def _demo_api_key() -> str:
+    try:
+        from dotenv import load_dotenv
+
+        load_dotenv(override=False)
+    except Exception:
+        pass
+    return (
+        os.getenv("DEMO_NOTICE_API_KEY")
+        or os.getenv("NOTICE_EVENT_API_KEY")
+        or "hoseo-lens-demo-key"
+    )
+
+
+def _run_demo_notice_event_job(callback_url: str) -> None:
+    try:
+        from ai_engine.demo_notice_event import run_demo_notice_event
+
+        result = run_demo_notice_event(callback_url)
+        print(
+            f"[demo-notice] done crawled={result.get('crawled')} "
+            f"id={result.get('notice_id')} http={result.get('status_code')}",
+            flush=True,
+        )
+    except Exception as e:
+        print(f"[demo-notice] FAIL {type(e).__name__}: {e}", flush=True)
+
+
+@app.post("/demo/notice-event")
+def demo_notice_event(
+    req: DemoNoticeEventRequest,
+    background_tasks: BackgroundTasks,
+    x_api_key: Optional[str] = Header(default=None, alias="X-API-Key"),
+):
+    """시연 버튼: 즉시 accepted 반환 후, 최근 공지 1건을 callback_url 로 웹훅."""
+    expected = _demo_api_key()
+    if not x_api_key or x_api_key != expected:
+        raise HTTPException(status_code=401, detail="invalid api key")
+
+    from ai_engine.demo_notice_event import validate_callback_url
+
+    try:
+        callback_url = validate_callback_url(req.callback_url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e)) from e
+
+    background_tasks.add_task(_run_demo_notice_event_job, callback_url)
+    print(f"[demo-notice] accepted callback={callback_url}", flush=True)
+    return {"status": "accepted"}
 
 
 @app.get("/notices/alerts")

@@ -124,21 +124,26 @@ def normalize_alert_item(it: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
-def to_spring_notice_item(it: Dict[str, Any]) -> Dict[str, Any]:
+def to_spring_notice_item(
+    it: Dict[str, Any],
+    *,
+    fill_major: bool = False,
+) -> Dict[str, Any]:
     """Spring /api/notices/new 용 item.
 
-    백엔드가 major_category + '/' + category 로 합치는 경우가 있어,
-    category 에만 대분류를 넣고 major_category 는 비운다.
-    (둘 다 넣으면 '비교과/특강/행사/비교과/특강/행사' 처럼 중복됨)
+    기본: category 에만 대분류, major_category 는 빈 문자열.
+    (둘 다 넣으면 백엔드가 major/category 로 합쳐 중복될 수 있음)
+    fill_major=True: 시연 스펙대로 major_category 에도 대분류를 넣음.
     """
     norm = normalize_alert_item(it)
+    major = norm["category"]
     return {
         "notice_id": norm["notice_id"],
         "title": norm["title"],
         "date": norm["date"],
         "url": norm["url"],
-        "category": norm["category"],
-        "major_category": "",
+        "category": major,
+        "major_category": major if fill_major else "",
         "target": norm.get("target") or "",
         "entity": norm.get("entity") or "",
         "display": norm["display"],

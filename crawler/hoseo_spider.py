@@ -24,7 +24,12 @@ class HoseoRealCrawler:
     DEFAULT_BOARD_ACTION = "MAPP_1708240139"
     DEFAULT_CATEGORY_CODE = "CTG_17082400011"
 
-    def __init__(self, board_action: str | None = None, sch_categorycode: str | None = None):
+    def __init__(
+        self,
+        board_action: str | None = None,
+        sch_categorycode: str | None = None,
+        headless: bool = False,
+    ):
         self.base_url = "https://www.hoseo.ac.kr"
         self.board_action = board_action or self.DEFAULT_BOARD_ACTION
         self.sch_categorycode = sch_categorycode or self.DEFAULT_CATEGORY_CODE
@@ -39,8 +44,12 @@ class HoseoRealCrawler:
         chrome_options.add_argument("--window-size=1280,1024")
         chrome_options.add_argument("--disable-blink-features=AutomationControlled")
         chrome_options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36")
+        if headless:
+            chrome_options.add_argument("--headless=new")
+            chrome_options.add_argument("--disable-gpu")
+            chrome_options.add_argument("--no-sandbox")
         
-        print("🌐 브라우저를 실행 중입니다...")
+        print("브라우저를 실행 중입니다...")
         self.driver = webdriver.Chrome(service=Service(ChromeDriverManager().install()), options=chrome_options)
         self.wait = WebDriverWait(self.driver, 15)
 

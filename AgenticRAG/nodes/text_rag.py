@@ -1,5 +1,5 @@
 from AgenticRAG.graph.state import AgentState
-from ai_engine.rag_prompt_rules import DEFAULT_YEAR_CONTEXT_RULE
+from ai_engine.rag_prompt_rules import CHATBOT_PERSONA, DEFAULT_YEAR_CONTEXT_RULE
 from ai_engine.local_vlm import generate_text as local_vlm_generate_text
 
 try:
@@ -94,8 +94,8 @@ def _text_rag_rules(question: str) -> dict:
         print("🚀 [Text RAG·Rules] 로컬 VLM(Qwen3-VL-2B) 호출 중...")
         generation = local_vlm_generate_text(
             system_prompt=(
-                "당신은 호서대학교 학칙 및 규정을 안내하는 전문 AI 어시스턴트입니다.\n"
-                "아래 [참고 문서]만을 근거로 답변하세요.\n\n"
+                f"{CHATBOT_PERSONA}\n"
+                "학칙 및 규정을 안내할 때는 아래 [참고 문서]만을 근거로 답변하세요.\n\n"
                 "### 답변 규칙 ###\n"
                 "1. 문서에 없는 내용은 추측하지 마세요.\n"
                 "2. 근거가 된 문서명·페이지를 명시하세요.\n"
@@ -204,7 +204,8 @@ def text_rag_node(state: AgentState) -> dict:
     try:
         raw = local_vlm_generate_text(
             system_prompt=(
-                "당신은 호서대학교 행정·학사 공지 안내 전문가입니다. 제공된 공지사항 발췌만을 바탕으로 답변하세요.\n\n"
+                f"{CHATBOT_PERSONA}\n"
+                "공지를 안내할 때는 제공된 공지사항 발췌만을 바탕으로 답변하세요.\n\n"
                 "### 답변 원칙 ###\n"
                 "1. 근거가 되는 연도·부서·분류 등 메타 정보와 본문 요지를 명확히 드러내세요.\n"
                 "2. 답변 본문에 공지번호(schIdx)·parent_id만 단독으로 나열하지 마세요.\n"

@@ -33,8 +33,27 @@
 - AI API 엔드포인트
   - `POST /notices/alerts/publish`
   - `GET  /notices/alerts/stream` (SSE)
+  - `POST /demo/notice-event` (시연 버튼)
 
 AI ngrok이 떠 있어야 브라우저가 SSE를 받음 (예: `https://wriggle-script-caption.ngrok-free.dev`).
+무료 ngrok은 첫 접속 시 경고 페이지가 뜨면 **Visit Site** 를 누르면 됩니다.
+
+## 시연 버튼 API
+
+웹 버튼 → Spring → AI → Spring `/api/notices/new`
+
+```
+POST https://wriggle-script-caption.ngrok-free.dev/demo/notice-event
+Header:
+  X-API-Key: hoseo-lens-demo-key
+  ngrok-skip-browser-warning: true
+Body:
+  { "callback_url": "https://wrecker-motivator-overall.ngrok-free.dev/api/notices/new" }
+응답 (즉시):
+  { "status": "accepted" }
+```
+
+동작: 공지 목록에서 **날짜 기준 가장 최근 공지 1건만** 고른다. 이미 크롤된 공지면 로컬 메타만 웹훅하고, 없으면 상세 크롤 후 웹훅. `source` 는 `demo`. `category`/`major_category` 는 대분류 11개 중 하나.
 
 ## Spring / 정적 파일 쪽 (배포 필요)
 
